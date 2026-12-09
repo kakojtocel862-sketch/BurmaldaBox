@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Copy the game server from server/
-        run: ./sync_server.sh
+        run: sh ./sync_server.sh
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
