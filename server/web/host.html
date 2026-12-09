@@ -1,0 +1,101 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мем-Пати — большой экран</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/common.css">
+<style>
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;padding:56px 90px;display:flex;flex-direction:column}
+#bar{position:absolute;left:0;top:0;height:14px;background:linear-gradient(90deg,var(--pink),var(--yellow));width:100%;transform-origin:0 0;z-index:5}
+#top{display:flex;justify-content:space-between;align-items:center;font-size:30px;color:var(--dim);font-weight:800;height:50px}
+#top .rm{background:var(--card);padding:6px 22px;border-radius:999px;color:var(--yellow);letter-spacing:.08em}
+#main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:30px;min-height:0}
+.big{font-size:104px;line-height:1;font-weight:900;text-align:center}
+.mid{font-size:64px;line-height:1.08;font-weight:900;text-align:center;max-width:1500px;margin:0 auto}
+.sub{font-size:40px;color:var(--dim);text-align:center;font-weight:700}
+.lab{font-size:34px;color:var(--dim);font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.url{font-size:64px;font-weight:900;color:var(--cyan);margin-bottom:34px;word-break:break-all}
+.code{font-size:230px;line-height:1;font-weight:900;color:var(--yellow);letter-spacing:.12em;animation:wob 3s ease-in-out infinite}
+.lobby{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center;flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:18px;margin:24px 0}
+.chip{font-size:44px;font-weight:900;color:#1a0b33;padding:12px 34px;border-radius:999px;box-shadow:0 6px 0 rgba(0,0,0,.28)}
+.chip.off{opacity:.35}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:10px}
+.ans{background:var(--card);border-radius:48px;padding:44px 48px;font-size:54px;font-weight:900;text-align:center;min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:18px;border:6px solid transparent}
+.ans.win{background:var(--card2);border-color:var(--yellow);transform:scale(1.03)}
+.ans small{font-size:36px;color:var(--dim);font-weight:800}
+.ans .pts{font-size:64px;color:var(--mint)}
+.ans .tag{color:var(--pink);font-size:40px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.opt{background:var(--card);border-radius:36px;padding:26px 34px;font-size:46px;font-weight:900;border:6px solid transparent}
+.opt.truth{border-color:var(--mint);background:#1d5a43}
+.opt small{display:block;font-size:28px;color:var(--dim);font-weight:700;margin-top:6px}
+.prog{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.dot{width:46px;height:46px;border-radius:50%;background:var(--card)}
+.dot.on{background:var(--mint)}
+.row{white-space:nowrap;display:grid;grid-template-columns:70px 280px 1fr 300px;align-items:center;gap:20px;font-size:44px;font-weight:900;margin:9px 0}
+.rbar{height:54px;border-radius:999px;transition:width .6s var(--ease);min-width:20px}
+.row .d{color:var(--mint);font-size:38px}
+.gain{display:inline-block;background:var(--card);border-radius:999px;padding:8px 26px;margin:6px;font-size:36px;font-weight:800}
+.gain b{color:var(--mint)}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,10,43,.9);font-size:60px;font-weight:900;text-align:center;z-index:9}
+.win-name{font-size:150px;font-weight:900;color:var(--yellow);text-align:center;animation:wob 1.6s ease-in-out infinite}
+</style></head><body>
+<div id="bar"></div>
+<div id="stage"><div id="top"></div><div id="main"></div></div>
+<div id="err">Соединение потеряно…</div>
+<script>
+const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+let S=null,off=0,ws=null,code='',JOIN=location.host+'/play';
+fetch('/info').then(r=>r.json()).then(j=>{JOIN=String(j.play).replace(/^https?:\/\//,'');if(S)render()}).catch(()=>{});
+function fit(){const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight,k=Math.min(w/1920,h/1080);
+  $('stage').style.transform=`translate(${(w-1920*k)/2}px,${(h-1080*k)/2}px) scale(${k})`}
+addEventListener('resize',fit);fit();
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+  ws.onopen=()=>{$('err').style.display='none';ws.send(JSON.stringify({t:'host',code}))};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.t==='state'){S=m;code=m.code;off=m.now-Date.now();render()}};
+  ws.onclose=()=>{$('err').style.display='flex';setTimeout(connect,1500)};
+}
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&ws&&ws.readyState===1){e.preventDefault();ws.send(JSON.stringify({t:'skip'}))}});
+const KIND=k=>S.kinds[k]||['',''];
+const dots=(a,b)=>`<div class="prog">${Array.from({length:b},(_,i)=>`<div class="dot ${i<a?'on':''}"></div>`).join('')}</div>`;
+const chips=p=>`<div class="chips">${p.map(x=>`<div class="chip pop ${x.online?'':'off'}" style="background:${x.color}">${x.vip?'👑 ':''}${E(x.name)}</div>`).join('')}</div>`;
+function board(b,showDelta){const mx=Math.max(1,...b.map(x=>x.score));
+  return b.map((x,i)=>`<div class="row"><div>${i+1}</div><div style="color:${x.color}">${E(x.name)}</div>
+  <div><div class="rbar" style="width:${Math.max(3,100*x.score/mx)}%;background:${x.color}"></div></div>
+  <div>${x.score}${showDelta&&x.delta?` <span class="d">+${x.delta}</span>`:''}</div></div>`).join('')}
+function render(){
+  const s=S,ph=s.phase;let h='';
+  $('top').innerHTML=`<div>${s.rounds&&ph!=='lobby'?`Раунд ${s.round} из ${s.rounds}${s.mult>1?' · очки ×2':''}`:'Мем-Пати'}</div><div class="rm">${E(JOIN)} · ${s.code}</div>`;
+  if(ph==='lobby'){
+    h=`<div class="lobby"><div><div class="lab">Заходи с телефона</div><div class="url">${E(JOIN)}</div><div class="lab">Код комнаты</div><div class="code">${s.code}</div></div>
+    <div><div class="lab">Игроки ${s.players.length} из ${s.maxp}</div>${chips(s.players)}
+    <div class="sub">${s.players.length<s.minp?`Нужно минимум ${s.minp} игрока`:`${E(s.players.find(p=>p.vip)?.name||'')} выбирает режим и нажимает «Начать»`}</div></div></div>`;
+  }else if(ph==='intro'){const k=KIND(s.kind);h=`<div class="big pop">${k[0]}</div><div class="mid">${k[1]}</div>${s.mult>1?'<div class="sub">Финальный раунд — очки ×2!</div>':''}`;
+  }else if(ph==='j_write'){h=`<div class="big">Пишите ответы</div><div class="sub">Смотрите в телефон. Ответов от игроков: ${s.done} из ${s.total}</div>${dots(s.done,s.total)}`;
+  }else if(ph==='j_vote'){h=`<div class="sub">Вопрос ${s.n} из ${s.of}</div><div class="mid">${E(s.prompt)}</div>
+    <div class="cards">${s.answers.map(a=>`<div class="ans pop">${E(a)}</div>`).join('')}</div><div class="sub">Проголосовали: ${s.voted} из ${s.need}</div>`;
+  }else if(ph==='j_reveal'){const mx=Math.max(...s.res.map(r=>r.votes));
+    h=`<div class="mid">${E(s.prompt)}</div><div class="cards">${s.res.map(r=>`<div class="ans pop ${r.votes===mx&&!r.solo?'win':''}">
+    ${E(r.text)}<small style="color:${r.color}">— ${E(r.name)}</small><div class="pts">+${r.points}</div>
+    ${r.solo?'<small>соперник не ответил</small>':`<small>голосов: ${r.votes}</small>`}${r.bonus?'<div class="tag">РАЗНОС! +250</div>':''}</div>`).join('')}</div>`;
+  }else if(ph==='b_write'){h=`<div class="sub">Вопрос ${s.n} из ${s.of}</div><div class="mid">${E(s.q).replace('___','<span style="color:var(--yellow)">_____</span>')}</div>
+    <div class="sub">Придумай ложный ответ на телефоне: ${s.done} из ${s.total}</div>${dots(s.done,s.total)}`;
+  }else if(ph==='b_pick'){h=`<div class="mid">${E(s.q).replace('___','<span style="color:var(--yellow)">_____</span>')}</div>
+    <div class="opts">${s.options.map(o=>`<div class="opt pop">${E(o)}</div>`).join('')}</div><div class="sub">Выбрали: ${s.picked} из ${s.need}</div>`;
+  }else if(ph==='b_reveal'){h=`<div class="mid">${E(s.q).replace('___',`<span style="color:var(--mint)">${E(s.truth)}</span>`)}</div>
+    <div class="opts">${s.opts.map(o=>`<div class="opt pop ${o.truth?'truth':''}">${E(o.text)}<small>${o.truth?'✔ ПРАВДА':'придумал: '+E(o.by.join(', '))}${o.pickers.length?' · выбрали: '+E(o.pickers.join(', ')):''}</small></div>`).join('')}</div>
+    <div>${s.gains.map(g=>`<span class="gain">${E(g.name)} <b>+${g.points}</b></span>`).join('')}</div>`;
+  }else if(ph==='tap_ready'){h=`<div class="big">Приготовились…</div><div class="sub">Сейчас жми на кнопку как можно быстрее!</div>`;
+  }else if(ph==='tap_go'||ph==='tap_result'){const mx=Math.max(1,...s.tap.map(x=>x.taps));
+    h=`<div class="big">${ph==='tap_go'?'ЖМИИИ!':'Результат'}</div>`+s.tap.map((x,i)=>`<div class="row"><div>${i+1}</div><div style="color:${x.color}">${E(x.name)}</div>
+    <div><div class="rbar" style="width:${Math.max(2,100*x.taps/mx)}%;background:${x.color}"></div></div><div>${x.taps}${x.points?` <span class="d">+${x.points}</span>`:''}</div></div>`).join('');
+  }else if(ph==='scores'){h=`<div class="big">Счёт</div><div>${board(s.board,true)}</div>`;
+  }else if(ph==='final'){const w=s.board[0];h=`<div class="sub">ПОБЕДИТЕЛЬ</div><div class="win-name" style="color:${w.color}">${E(w.name)} 🏆</div><div>${board(s.board,false)}</div><div class="sub">Первый игрок может начать заново с телефона</div>`}
+  $('main').innerHTML=h;
+}
+let dl=0,tot=1;
+(function tick(){const b=$('bar');
+  if(S&&S.deadline){const left=S.deadline-(Date.now()+off);if(S.deadline!==dl){dl=S.deadline;tot=Math.max(left,1)}
+    b.style.transform=`scaleX(${Math.max(0,Math.min(1,left/tot))})`}else{dl=0;b.style.transform='scaleX(0)'}
+  requestAnimationFrame(tick)})();
+connect();
+</script></body></html>

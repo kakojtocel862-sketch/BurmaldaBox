@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- жёлтый «пузырь» с лицом: смех над мемами -->
+    <path android:fillColor="#FFD23F"
+        android:pathData="M44,32 H64 A14,14 0 0 1 78,46 V54 A14,14 0 0 1 64,68 H52 L40,80 L42,68 H44 A14,14 0 0 1 30,54 V46 A14,14 0 0 1 44,32 Z" />
+    <path android:fillColor="#241046" android:pathData="M45,46 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#241046" android:pathData="M63,46 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:strokeColor="#241046" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M44,55 Q54,64 64,55" />
+</vector>

@@ -1,0 +1,13 @@
+:root{--bg:#140a2b;--bg2:#241046;--ink:#fff7e6;--dim:#b9a8d9;--yellow:#ffd23f;--pink:#ff5d8f;--mint:#3ddc97;--cyan:#4cc9f0;--violet:#b388ff;--card:#2d1a57;--card2:#3a2370;
+  --ease:cubic-bezier(.34,1.56,.64,1)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow:hidden}
+body{background:radial-gradient(900px 600px at 15% 10%,#3b1a78 0,transparent 60%),radial-gradient(800px 600px at 90% 95%,#5a1a62 0,transparent 55%),var(--bg)}
+b,h1,h2,h3{font-weight:900;letter-spacing:-.02em}
+.btn{border:0;border-radius:999px;font:inherit;font-weight:900;color:#1a0b33;background:var(--yellow);padding:16px 28px;cursor:pointer;
+  transition:transform .25s var(--ease),border-radius .25s var(--ease),filter .15s;box-shadow:0 6px 0 rgba(0,0,0,.28)}
+.btn:active{transform:translateY(4px) scale(.98);border-radius:22px;box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.btn[disabled]{filter:grayscale(.8) brightness(.6);box-shadow:none}
+.pop{animation:pop .45s var(--ease) both}
+@keyframes pop{from{transform:scale(.6) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes wob{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
