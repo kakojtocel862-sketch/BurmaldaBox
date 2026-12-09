@@ -1,0 +1,88 @@
+name: PS4 pkg (Мем-Пати)
+
+on:
+  push:
+    paths: ['platforms/ps4/**', '.github/workflows/ps4.yml']
+  workflow_dispatch:
+
+jobs:
+  pkg:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platforms/ps4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld python3 python3-pil gcc libicu-dev
+
+      - name: Build and test on the runner
+        run: make test
+
+      - name: Download OpenOrbis PS4 Toolchain (latest release, Linux archive)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release view --repo OpenOrbis/OpenOrbis-PS4-Toolchain --json tagName,assets \
+            --jq '.tagName, (.assets[] | "\(.name)  \(.size)")'
+          # берём архив, в имени которого есть linux; если такого нет — первый zip/tar.gz
+          NAME=$(gh release view --repo OpenOrbis/OpenOrbis-PS4-Toolchain --json assets \
+            --jq '[.assets[].name | select(test("linux";"i"))][0] // [.assets[].name | select(test("\\.(zip|tar\\.gz)$"))][0]')
+          echo "using asset: $NAME"
+          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "$NAME" --dir /tmp/oo
+          mkdir -p "$HOME/oo" && cd /tmp/oo
+          case "$NAME" in *.zip) unzip -q "$NAME" -d "$HOME/oo";; *) tar -xzf "$NAME" -C "$HOME/oo";; esac
+          # корень тулчейна — каталог, где лежит link.x
+          ROOT=$(dirname "$(find "$HOME/oo" -name link.x | head -n1)")
+          echo "OO_PS4_TOOLCHAIN=$ROOT" >> "$GITHUB_ENV"
+          echo "toolchain root: $ROOT"
+          chmod -R +x "$ROOT/bin" || true
+          ls "$ROOT" "$ROOT/bin" "$ROOT/bin/linux" || true
+
+      # PkgTool.Core (старый .NET) ищет OpenSSL 1.1, а на раннере только 3.x — ставим libssl1.1 из архива Ubuntu 20.04
+      - name: Install libssl1.1 for PkgTool
+        run: |
+          set -e
+          for v in 2.24 2.23 2.22 2.21 2.20 2.19; do
+            f=libssl1.1_1.1.1f-1ubuntu${v}_amd64.deb
+            if curl -fsSL -o /tmp/libssl1.1.deb "https://security.ubuntu.com/ubuntu/pool/main/o/openssl/$f"; then
+              echo "got $f"; break
+            fi
+          done
+          test -s /tmp/libssl1.1.deb
+          sudo dpkg -i /tmp/libssl1.1.deb
+          ldconfig -p | grep libssl
+
+      - name: Build pkg
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"   # PkgTool (.NET) без ICU на раннере
+        run: make pkg
+
+      - name: Show WebBrowserDialog header (diagnostics)
+        if: always()
+        run: |
+          for f in WebBrowserDialog.h CommonDialog.h; do
+            echo "=== $f"; cat "$OO_PS4_TOOLCHAIN/include/orbis/$f" 2>/dev/null || echo "нет файла"
+          done
+          ls "$OO_PS4_TOOLCHAIN/lib" | grep -i -E "dialog|webbrowser" || true
+
+      - name: Where is the pkg? (diagnostics)
+        if: always()
+        run: |
+          echo "--- *.pkg files:"; find . "$HOME/oo" -name '*.pkg' 2>/dev/null || true
+          echo "--- build dir:"; ls -la build build/pkg 2>/dev/null || true
+          echo "--- libssl:"; ldconfig -p | grep -i libssl || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: meme-party-ps4
+          path: |
+            platforms/ps4/build/*.pkg
+            platforms/ps4/build/eboot.bin
+            platforms/ps4/build/pkg/pkg.gp4
+          if-no-files-found: warn

@@ -1,0 +1,32 @@
+name: Server tests
+
+on:
+  push:
+    paths: ['server/**', '.github/workflows/server-tests.yml']
+  pull_request:
+    paths: ['server/**']
+  workflow_dispatch:
+
+jobs:
+  bots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Play a full game with bots (all modes)
+        working-directory: server
+        run: |
+          set -e
+          PARTY_SPEED=0.1 python3 server.py 8099 > /tmp/server.log 2>&1 &
+          SERVER=$!
+          sleep 2
+          for mode in mix jokes bluff; do
+            echo "== mode $mode"
+            python3 tests/bots.py 8099 4 $mode
+          done
+          kill $SERVER || true
+      - name: Server log
+        if: always()
+        run: cat /tmp/server.log || true

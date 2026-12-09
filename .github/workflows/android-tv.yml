@@ -1,0 +1,37 @@
+name: Android TV APK (с сервером внутри)
+
+on:
+  push:
+    paths: ['platforms/android-tv/**', 'server/**', '.github/workflows/android-tv.yml']
+  pull_request:
+    paths: ['platforms/android-tv/**', 'server/**']
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platforms/android-tv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # Chaquopy: Python 3.11 — единственный, где есть 32-битный процессор (armeabi-v7a)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Copy the game server from server/
+        run: ./sync_server.sh
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meme-party-tv-apk
+          path: platforms/android-tv/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
